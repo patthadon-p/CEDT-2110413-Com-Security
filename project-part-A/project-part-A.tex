@@ -1,0 +1,627 @@
+\documentclass[a4paper, 10pt]{article}
+\usepackage{scrextend}
+\changefontsizes{9pt}
+\input{../course-config}
+\usepackage[table]{xcolor}
+\usepackage{longtable} % must load before arydshln (pulled in by the style)
+\usepackage{../vendor/template/CEDT-Assignment-style}
+\usepackage{xltabular} % tables that can break across pages
+
+% ------------------------- Write-up helpers ------------------------- %
+% Left column of every vulnerability card; R = its ragged-right content column.
+% \cardpad = extra space above (via \extrarowheight, set before the first card)
+% and below every cell: a deeper invisible strut on the last text line, or a
+% kern when the cell ends with a code block.
+\newlength{\cardpad}\setlength{\cardpad}{4pt}
+\newcommand{\padbot}{\ifhmode\unskip\rule[-\dimexpr0.3\baselineskip+\cardpad\relax]{0pt}{0pt}%
+	\else\kern\cardpad\fi}
+\newcolumntype{L}{>{\raggedright\arraybackslash\bfseries}p{2.25cm}<{\padbot}}
+\newcolumntype{R}{>{\raggedright\arraybackslash}X<{\padbot}}
+% A cell spanning the whole card.
+\newcommand{\fullrow}[1]{\multicolumn{2}{|p{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{#1}}
+% Code is read from files in code/ (verbatim text cannot sit inside a
+% tabularx cell); the same files were run in DVWA to verify every fix.
+\lstdefinestyle{card}{style=notepadstyle, language=PHP,
+	basicstyle=\ttfamily\scriptsize\color{editortext},
+	numbers=none, xleftmargin=3pt, xrightmargin=3pt,
+	aboveskip=\cardpad, belowskip=0pt}
+\newcommand{\codefile}[2][]{\lstinputlisting[style=card,#1]{code/#2}}
+% Card title bar; repeated (with "continued") when a card breaks a page.
+\newcommand{\cardtitle}[3]{%
+	\hline
+	\rowcolor{gray!20}\fullrow{\rule{0pt}{2.6ex}\large\textbf{#1}} \\
+	\rowcolor{gray!20}\fullrow{\small #2\hfill OWASP risk score: \textbf{#3}} \\ \hline
+	\endfirsthead
+	\hline
+	\rowcolor{gray!20}\fullrow{\textbf{#1} \textit{(continued)}} \\ \hline
+	\endhead
+	\hline
+	\endfoot
+	\hline
+	\endlastfoot}
+% The four OWASP factors in one row.
+\newcommand{\factors}[4]{%
+	\begin{tabular}{@{}l@{\hspace{1.1em}}l@{\hspace{1.1em}}l@{\hspace{1.1em}}l@{}}
+		Exploitability: \textbf{#1} & Prevalence: \textbf{#2} &
+		Detectability: \textbf{#3} & Technical Impact: \textbf{#4}
+	\end{tabular}}
+% Before / after screenshots side by side.
+\newcommand{\evidence}[1]{%
+	\begin{minipage}[t]{0.485\linewidth}\centering
+		\textit{Attack on the original Low code}\\[4pt]
+		\fbox{\includegraphics[width=0.96\linewidth]{images/#1-exploit.png}}
+	\end{minipage}\hfill
+	\begin{minipage}[t]{0.485\linewidth}\centering
+		\textit{Same attack after the fix}\\[4pt]
+		\fbox{\includegraphics[width=0.96\linewidth]{images/#1-fixed.png}}
+	\end{minipage}}
+\newcommand{\pl}[1]{\texttt{\small #1}}   % a payload / URL / field name
+\newcommand{\q}{\textquotesingle}         % straight single quote
+% One line of reasoning per factor.
+% (space only BETWEEN lines, so the cell's bottom padding stays even)
+% \why* = first line of a cell (no space above it).
+\NewDocumentCommand{\why}{s m m}{\IfBooleanF{#1}{\par\vspace{2pt}}\textbf{#2:} #3}
+
+\begin{document}
+\subject
+\asgntitle{}{Term Project -- Part A}{Write-up Solution}{\StudentID\ \StudentName}{\DefaultCollaborators}
+
+% ================================================================================ %
+\section{\textbf{Secure Coding:} Fix the Vulnerable Application (60\%)}
+% ================================================================================ %
+
+\par The purpose of this part is to teach you the fundamentals of security
+in web applications (secure coding) by \textbf{fixing} a vulnerable application.
+
+\noindent Download and run the \textbf{Damn Vulnerable Web Application (DVWA)}: {\footnotesize \url{https://github.com/digininja/DVWA}}
+
+\myspace
+
+\noindent {\Large \textbf{Instructions}}
+\par DVWA contains many vulnerabilities and threats.
+\textbf{Identify at least 8} of them (maximum 12 — see grading).
+For each vulnerability:
+\begin{enumerate}
+	\item \textbf{Document it} — the URL endpoint, the HTTP method, and a clear description of the vulnerability or threat.
+	\item \textbf{Score the risk} using the four OWASP factors:
+				\textbf{Exploitability, Weakness Prevalence, Weakness Detectability}, and \textbf{Technical Impact}.
+				Rate each factor \textbf{1 (Low) / 2 (Medium) / 3 (High)} and give the risk score as their average,
+				following the OWASP Top 10 risk-rating methodology.
+				Explain your reasoning briefly.
+	\item \textbf{Fix or mitigate it.}
+				Show a concrete fix (e.g., the corrected code) and \textit{explain} the concept clearly.
+				If it is a threat that cannot be fixed outright, propose a mitigation methodology instead.
+\end{enumerate}
+
+\begin{remark} \\
+	\noindent \textbf{Tip:}  DVWA ships with security levels (\textit{Low → Medium → High → Impossible}).
+	The \textbf{Impossible} level is the secure reference implementation — study it,
+	but your submission must explain the fix and the principle behind it, not just paste it.
+\end{remark}
+
+\myspace
+
+\noindent {\Large \textbf{Grading}}
+\par Your work is \textbf{peer-reviewed by 3 classmates and averaged.} Each vulnerability is worth \textbf{5 points}
+
+\begin{table}[htbp]
+    \centering
+    \renewcommand{\arraystretch}{1.4}
+    \setlength{\tabcolsep}{10pt}
+
+    \begin{tabular}{|p{0.75\linewidth}|p{0.12\linewidth}|}
+        \hline
+        \rowcolor{gray!15}
+        \textbf{Criterion} & \textbf{Points} \\
+        \hline
+        Information (URL endpoint, method, description) & 2 \\
+        \hline
+        Risk score (4 OWASP factors) & 1 \\
+        \hline
+        Fix / mitigation method & 2 \\
+        \hline
+    \end{tabular}
+
+    \label{tab:assessment-criteria}
+\end{table}
+
+\noindent You must identify \textbf{at least 8} vulnerabilities.
+Additional ones are \textbf{bonus}, up to a \textbf{maximum of 12}.
+
+\myspace
+
+\begin{flushright}
+	\textbf{\textit{The answers are provided in the next page\dots}}
+\end{flushright}
+
+\newpage
+
+% ================================================================================ %
+\section*{Answers}
+% ================================================================================ %
+
+\subsection*{Lab setup and how each fix was verified}
+
+\begin{itemize}
+	\item \textbf{Target:} DVWA from its official Docker image
+	      (\texttt{ghcr.io/digininja/dvwa:latest}, built 17 Nov 2026; PHP 8.5, MariaDB 10),
+	      started with \texttt{code/docker-compose.yml} and published on \texttt{127.0.0.1} only.
+	      Security level: \textbf{Low}. Accounts: \texttt{admin} (and \texttt{gordonb} for item 5).
+	\item \textbf{Attack:} each vulnerability is shown with the standard textbook input for that class.
+	\item \textbf{Fix:} every fix is our own drop-in replacement for DVWA's \texttt{low.php}
+	      (or the page/API file for items 2, 4 and 5), stored in \texttt{code/}.
+	      The code shown in the tables is read from those same files.
+	\item \textbf{Verification:} \texttt{code/dvwa\_evidence.py} (Playwright) runs the attack on the original code
+	      and takes a screenshot, copies the fixed file into the container, replays the \emph{same} attack and takes
+	      a second screenshot, checks that \emph{normal use still works}, then restores the original file (checked by SHA-256).
+	      Result: \textbf{32/32 checks passed}.
+\end{itemize}
+
+\subsection*{Overview}
+
+\noindent E = Exploitability, P = Weakness Prevalence, D = Weakness Detectability, I = Technical Impact;
+risk score = (E + P + D + I) / 4.
+
+\begin{center}
+	\renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{4pt}\small
+	\begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash\ttfamily\footnotesize}p{3.7cm}|c|c|c|c|c|c|c|}
+		\hline
+		\rowcolor{gray!20}
+		\textbf{\#} & \textbf{Vulnerability} & \textbf{\normalfont\bfseries Endpoint} & \textbf{Method} &
+		\textbf{E} & \textbf{P} & \textbf{D} & \textbf{I} & \textbf{Risk} & \textbf{Fixed} \\ \hline
+		1  & Unrestricted File Upload & /vulnerabilities/upload/     & POST       & 3 & 2 & 2 & 3 & 2.50 & \checkmark \\ \hline
+		2  & DOM-based XSS            & /vulnerabilities/xss\_d/     & GET        & 3 & 2 & 2 & 2 & 2.25 & \checkmark \\ \hline
+		3  & Reflected XSS            & /vulnerabilities/xss\_r/     & GET        & 3 & 3 & 3 & 2 & 2.75 & \checkmark \\ \hline
+		4  & Cross-Site Request Forgery & /vulnerabilities/csrf/     & GET        & 2 & 2 & 3 & 3 & 2.50 & \checkmark \\ \hline
+		5  & Authorisation Bypass     & /vulnerabilities/authbypass/ & GET/POST   & 3 & 3 & 2 & 3 & 2.75 & \checkmark \\ \hline
+		6  & Weak Session IDs         & /vulnerabilities/weak\_id/   & POST       & 3 & 1 & 3 & 3 & 2.50 & \checkmark \\ \hline
+		7  & Insecure CAPTCHA         & /vulnerabilities/captcha/    & POST       & 3 & 2 & 2 & 2 & 2.25 & \checkmark \\ \hline
+		8  & File Inclusion (LFI)     & /vulnerabilities/fi/         & GET        & 3 & 2 & 2 & 3 & 2.50 & \checkmark \\ \hline
+		9  & Command Injection        & /vulnerabilities/exec/       & POST       & 3 & 2 & 3 & 3 & 2.75 & \checkmark \\ \hline
+		10 & SQL Injection            & /vulnerabilities/sqli/       & GET        & 3 & 2 & 3 & 3 & 2.75 & \checkmark \\ \hline
+		11 & Stored XSS               & /vulnerabilities/xss\_s/     & POST       & 3 & 3 & 2 & 3 & 2.75 & \checkmark \\ \hline
+		12 & Brute Force (login)      & /vulnerabilities/brute/      & GET        & 3 & 2 & 3 & 3 & 2.75 & mitigated \\ \hline
+	\end{tabularx}
+\end{center}
+
+\subsection*{Scoring scale (OWASP Top 10 risk-rating factors)}
+
+\begin{center}
+	\renewcommand{\arraystretch}{1.3}
+	\renewcommand{\tabularxcolumn}[1]{m{#1}}           % centre cells vertically
+	\newcolumntype{Y}{>{\raggedright\arraybackslash}X} % left-aligned, no stretched gaps
+	\newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
+	\begin{tabularx}{\linewidth}{|C{1.85cm}|Y|C{2.0cm}|Y|Y|}
+		\hline
+		\rowcolor{gray!20}
+		\textbf{Score} & \centering\textbf{Exploitability} & \textbf{Weakness Prevalence} &
+		\centering\textbf{Weakness Detectability} & \centering\arraybackslash\textbf{Technical Impact} \\ \hline
+		\textbf{3} (High)   & \textbf{Easy:} a browser or one request is enough       & \textbf{Widespread} & \textbf{Easy:} visible from normal use or scanners   & \textbf{Severe:} server, data or account takeover \\ \hline
+		\textbf{2} (Medium) & \textbf{Average:} needs victim action or some knowledge & \textbf{Common}     & \textbf{Average:} needs some testing or code reading & \textbf{Moderate:} limited data or one victim     \\ \hline
+		\textbf{1} (Low)    & \textbf{Difficult:} special conditions or tools         & \textbf{Uncommon}   & \textbf{Difficult:} hard to find even with source    & \textbf{Minor:} little real effect                \\ \hline
+	\end{tabularx}
+\end{center}
+
+\noindent Each card below gives one line of reasoning per factor.
+
+% Extra space above the text in every row of the cards below.
+\setlength{\extrarowheight}{\cardpad}
+
+% ================================================================================ %
+%                               1. File Upload                                     %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{1. Unrestricted File Upload}{OWASP Top 10:2021 A04 Insecure Design \quad CWE-434}{2.50}
+	Endpoint & \pl{/vulnerabilities/upload/} \quad (files land in \pl{/hackable/uploads/}) \\ \hline
+	Method   & \textbf{POST} \quad (\texttt{multipart/form-data}, field \pl{uploaded}, button \pl{Upload}) \\ \hline
+	Description &
+	Any file is accepted, with the user's own file name and extension, and stored in a folder that the web server
+	serves \emph{and executes}. Uploading a \texttt{.php} file and opening its URL runs the attacker's code on the
+	server (a ``web shell''). \\ \hline
+	Attack used & Upload \pl{evidence.php}, which contains a single harmless \texttt{echo}, then open
+	\pl{/hackable/uploads/evidence.php}. \\ \hline
+	OWASP factors & \factors{3}{2}{2}{3} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{the normal upload form does everything.}
+	\why{Prevalence 2}{common wherever users can upload avatars or documents.}
+	\why{Detectability 2}{you must find where files are stored and which types run.}
+	\why{Impact 3}{remote code execution on the server.} \\ \hline
+	Risk score & $(3+2+2+3)/4 = \mathbf{2.50}$ \\ \hline
+	Vulnerable code & \codefile{08-upload-vuln.php} \\ \hline
+	Fixed code & \codefile{08-upload-fixed.php} \\ \hline
+	Why the fix works &
+	\textbf{Several independent layers.} The extension must be on an allow-list; the \emph{bytes} must really be a
+	JPEG/PNG (\texttt{getimagesize}; the client's \texttt{Content-Type} is never trusted); there is a size limit; the
+	image is \emph{re-encoded}, so only pixels survive and any embedded code is dropped; and the server picks a random
+	name and extension, so ``\texttt{shell.php}'' is impossible. In deployment, also store uploads outside the web root,
+	or turn off script execution in that folder (e.g.\ Apache \texttt{php\_admin\_flag engine off}). \\ \hline
+	Evidence & \evidence{08-upload}\par\medskip
+	Before: the server executed the uploaded PHP file (its output is shown). After: the same file is refused and
+	nothing is written, while a real PNG is accepted under a random name. \\
+\end{xltabular}
+
+% ================================================================================ %
+%                                   2. DOM XSS                                     %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{2. DOM-based Cross-Site Scripting (XSS)}{OWASP Top 10:2021 A03 Injection \quad CWE-79}{2.25}
+	Endpoint & \pl{/vulnerabilities/xss\_d/?default=<value>} \\ \hline
+	Method   & \textbf{GET} \quad (parameter \pl{default}) \\ \hline
+	Description &
+	The page's \emph{own JavaScript} reads \texttt{document.location.href}, cuts out everything after
+	\texttt{default=}, decodes it and writes it into the page with \texttt{document.write()}, which parses it as HTML.
+	The flaw is entirely client-side: the server code (\texttt{low.php}) is empty, so server-side filtering cannot
+	see it (after a \texttt{\#} the value is never even sent to the server). \\ \hline
+	Attack used & \pl{?default=<script>alert(1)</script>} \\ \hline
+	OWASP factors & \factors{3}{2}{2}{2} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{a crafted link is enough.}
+	\why{Prevalence 2}{common in JavaScript-heavy pages that copy URL data into the DOM.}
+	\why{Detectability 2}{invisible in server code and responses; needs JavaScript review or DOM-aware tools.}
+	\why{Impact 2}{same as reflected XSS: one victim's browser session.} \\ \hline
+	Risk score & $(3+2+2+2)/4 = \mathbf{2.25}$ \\ \hline
+	Vulnerable code & \codefile{05-xss-dom-vuln.php} \\ \hline
+	Fixed code & \codefile[firstline=50,lastline=69]{05-xss-dom-fixed.php} \\ \hline
+	Why the fix works &
+	\textbf{Treat the URL as untrusted in the browser too.} (1) The parameter is read properly with
+	\texttt{URLSearchParams}, not string slicing. (2) Only the four known languages are accepted (allow-list).
+	(3) Options are built with \emph{safe sinks}, \texttt{createElement} and \texttt{textContent}, which never parse
+	HTML, instead of the dangerous sinks \texttt{document.write} and \texttt{innerHTML}. Trusted Types and a CSP can
+	enforce this rule across the whole site. \\ \hline
+	Evidence & \evidence{05-xss-dom}\par\medskip
+	Before: the language list is empty because the injected \texttt{<script>} took the place of the first option
+	and ran (\texttt{alert(\q1\q)} recorded). After: the unknown value is ignored and the four languages are listed;
+	\pl{?default=French} still works. \\
+\end{xltabular}
+
+% ================================================================================ %
+%                                3. Reflected XSS                                  %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{3. Reflected Cross-Site Scripting (XSS)}{OWASP Top 10:2021 A03 Injection \quad CWE-79}{2.75}
+	Endpoint & \pl{/vulnerabilities/xss\_r/?name=<value>} \\ \hline
+	Method   & \textbf{GET} \quad (parameter \pl{name}) \\ \hline
+	Description &
+	The \pl{name} value is echoed into the HTML page without encoding, and the page even sends
+	\texttt{X-XSS-Protection: 0} to switch off the browser's filter. A link containing a script makes the
+	victim's browser run the attacker's JavaScript as if it came from DVWA: it can read cookies that are not
+	\texttt{HttpOnly}, act as the victim, or show a fake login form. \\ \hline
+	Attack used & \pl{?name=<script>alert(1)</script>} \\ \hline
+	OWASP factors & \factors{3}{3}{3}{2} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{send the victim one crafted link.}
+	\why{Prevalence 3}{XSS is one of the most widespread web flaws (OWASP: found in about two-thirds of applications).}
+	\why{Detectability 3}{the input is visibly reflected; scanners detect it automatically.}
+	\why{Impact 2}{runs in one victim's browser (session theft, actions as the victim), not on the server.} \\ \hline
+	Risk score & $(3+3+3+2)/4 = \mathbf{2.75}$ \\ \hline
+	Vulnerable code & \codefile{03-xss-reflected-vuln.php} \\ \hline
+	Fixed code & \codefile{03-xss-reflected-fixed.php} \\ \hline
+	Why the fix works &
+	\textbf{Context-aware output encoding.} \texttt{htmlspecialchars(\ldots, ENT\_QUOTES)} turns
+	\texttt{< > \& " \q} into HTML entities, so the browser \emph{displays} the input instead of
+	parsing it as tags. Encoding is done at output time and matches the context (HTML body here; attributes,
+	JavaScript and URLs each need their own encoding). The header that disabled browser protection is removed.
+	A \texttt{Content-Security-Policy} and \texttt{HttpOnly} cookies add further layers. \\ \hline
+	Evidence & \evidence{03-xss-reflected}\par\medskip
+	Before: the page shows only ``Hello'' because the \texttt{<script>} element was parsed and \emph{executed}.
+	The script recorded the \texttt{alert(\q1\q)} dialog; headless Chrome does not draw dialogs.
+	After: the payload is shown as plain text and no alert fires. \\
+\end{xltabular}
+
+% ================================================================================ %
+%                                     4. CSRF                                      %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{4. Cross-Site Request Forgery (CSRF)}{OWASP Top 10:2021 A01 Broken Access Control \quad CWE-352}{2.50}
+	Endpoint & \pl{/vulnerabilities/csrf/?password\_new=<p>\&password\_conf=<p>\&Change=Change} \\ \hline
+	Method   & \textbf{GET} \quad (parameters \pl{password\_new}, \pl{password\_conf}, \pl{Change}) \\ \hline
+	Description &
+	The password change is a plain GET request, authorised \emph{only} by the session cookie, with no secret token and
+	no current password. The browser attaches DVWA's cookie to any request to DVWA, even one started by another
+	website. A logged-in admin who clicks a link on an attacker's page therefore changes their own password to the
+	attacker's choice, which means account takeover. \\ \hline
+	Attack used & A link on another site to
+	\pl{/vulnerabilities/csrf/?password\_new=hacked\&password\_conf=hacked\&Change=Change}. \\ \hline
+	OWASP factors & \factors{2}{2}{3}{3} \\ \hline
+	Reasoning &
+	\why*{Exploitability 2}{the victim must be logged in and tricked into clicking.}
+	\why{Prevalence 2}{common in older apps; browsers' SameSite=Lax default now blocks some variants.}
+	\why{Detectability 3}{a state-changing form with no token is obvious in the HTML.}
+	\why{Impact 3}{here it changes the admin password, so the account is taken over.} \\ \hline
+	Risk score & $(2+2+3+3)/4 = \mathbf{2.50}$ \\ \hline
+	Vulnerable code & \codefile{06-csrf-vuln.php} \\ \hline
+	Fixed code & \codefile{06-csrf-fixed.php}
+	\textit{and in \texttt{index.php} the form becomes POST, asks for the current password and embeds the token:}
+	\codefile[linerange={55-61,71-73}]{06-csrf-fixed-index.php} \\ \hline
+	Why the fix works &
+	\textbf{Prove the request came from our own form.} (1) A 256-bit random token is stored in the session and
+	embedded in the form. The same-origin policy stops another site from \emph{reading} it, so it cannot forge a
+	valid request; the token is compared with \texttt{hash\_equals}. (2) State changes are accepted only by POST.
+	(3) Sensitive actions require the \emph{current password} (re-authentication). (4) As defence in depth, cookies
+	should be \texttt{SameSite=Strict/Lax}; DVWA sets that only on Impossible, and Chrome's Lax default still sends
+	cookies on a top-level GET link, which is why the attack works. \\ \hline
+	Evidence & \evidence{06-csrf}\par\medskip
+	Before: after the victim clicks the link on a foreign page, DVWA reports \emph{Password Changed.} After: the same
+	link is \emph{rejected (missing or invalid anti-CSRF token)}, and the real form, with the current password, still works. \\
+\end{xltabular}
+
+% ================================================================================ %
+%                             5. Authorisation Bypass                             %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{5. Authorisation Bypass (missing access control)}{OWASP Top 10:2021 A01 Broken Access Control \quad CWE-862}{2.75}
+	Endpoint & Page \pl{/vulnerabilities/authbypass/}; API \pl{get\_user\_data.php} and \pl{change\_user\_details.php} \\ \hline
+	Method   & \textbf{GET} (page, \pl{get\_user\_data.php}) / \textbf{POST} JSON (\pl{change\_user\_details.php}) \\ \hline
+	Description &
+	The user manager is meant for admins only, but the only ``protection'' is that the menu link is hidden from other
+	users (security through obscurity). Any logged-in user, e.g.\ \pl{gordonb}, can open the URL, list every user, and
+	call the API to rename any user. The API also builds SQL from the JSON fields. \\ \hline
+	Attack used & Log in as \pl{gordonb / abc123} and open \pl{/vulnerabilities/authbypass/} directly. \\ \hline
+	OWASP factors & \factors{3}{3}{2}{3} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{type the URL.}
+	\why{Prevalence 3}{broken access control is OWASP 2021's \#1 risk, found in 94\% of tested applications.}
+	\why{Detectability 2}{you must know or guess the URL, though forced-browsing tools find it.}
+	\why{Impact 3}{non-admins read and change other users' data.} \\ \hline
+	Risk score & $(3+3+2+3)/4 = \mathbf{2.75}$ \\ \hline
+	Vulnerable code & \codefile{12-authbypass-vuln.php} \\ \hline
+	Fixed code &
+	\textit{New shared check, \texttt{source/authz.php}:} \codefile[firstline=2]{12-authbypass-authz.php}
+	\textit{Page, \texttt{source/low.php}:} \codefile[firstline=2]{12-authbypass-fixed.php}
+	\textit{API, \texttt{change\_user\_details.php} (\texttt{get\_user\_data.php} uses the same check):}
+	\codefile[firstline=11,lastline=31]{12-authbypass-fixed-change.php} \\ \hline
+	Why the fix works &
+	\textbf{Authorise on the server, on every request, deny by default.} One function reads the user's \emph{role from
+	the database} (never from the request) and is called by the page \emph{and} by each API endpoint, because an attacker
+	can call an API directly without ever loading the page. Hiding UI elements is not access control. The API also
+	switches to a prepared \texttt{UPDATE}. In larger apps this check belongs in central middleware or RBAC, so a new
+	endpoint cannot forget it. \\ \hline
+	Evidence & \evidence{12-authbypass}\par\medskip
+	Before: \pl{gordonb} sees and can edit every user. After: the page answers \emph{403 Forbidden}, and a direct API call
+	gets \texttt{HTTP 403 \{"result":"fail","error":"Access denied"\}}, while \pl{admin} still uses the page normally. \\
+\end{xltabular}
+
+% ================================================================================ %
+%                               6. Weak Session IDs                               %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{6. Weak Session IDs}{OWASP Top 10:2021 A07 Identification \& Authentication Failures \quad CWE-330}{2.50}
+	Endpoint & \pl{/vulnerabilities/weak\_id/} \quad (cookie \pl{dvwaSession}) \\ \hline
+	Method   & \textbf{POST} \quad (each request issues a new \texttt{Set-Cookie}) \\ \hline
+	Description &
+	The ``session ID'' is a simple counter: 1, 2, 3, \ldots{} Anyone who sees their own value can work out the values
+	given to other users and \emph{hijack} their sessions by setting that cookie. The cookie also has no \texttt{HttpOnly},
+	\texttt{Secure} or \texttt{SameSite} flags. \\ \hline
+	Attack used & Send three requests and read \texttt{Set-Cookie}: \pl{dvwaSession=1, 2, 3}; the next one is obviously 4. \\ \hline
+	OWASP factors & \factors{3}{1}{3}{3} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{predicting the next number is trivial.}
+	\why{Prevalence 1}{uncommon today, because frameworks generate random IDs; it appears with home-made sessions.}
+	\why{Detectability 3}{the pattern is visible after two requests.}
+	\why{Impact 3}{session hijacking means acting fully as another user.} \\ \hline
+	Risk score & $(3+1+3+3)/4 = \mathbf{2.50}$ \\ \hline
+	Vulnerable code & \codefile{10-weak-id-vuln.php} \\ \hline
+	Fixed code & \codefile{10-weak-id-fixed.php} \\ \hline
+	Why the fix works &
+	\textbf{Unpredictability comes from a CSPRNG.} \texttt{random\_bytes(32)} gives 256 bits from the operating system's
+	cryptographically secure generator, so guessing another ID is infeasible. Counters, timestamps and
+	\texttt{md5(time())} are not secure (DVWA's other levels use those). The cookie is now \texttt{HttpOnly} (JavaScript
+	and XSS cannot read it), \texttt{SameSite=Strict}, path-scoped, and \texttt{Secure} under HTTPS. In real code, don't
+	build session IDs yourself: use the framework's sessions (PHP \texttt{session\_start()} with
+	\texttt{session.use\_strict\_mode}) and call \texttt{session\_regenerate\_id(true)} at login. \\ \hline
+	Evidence & \evidence{10-weak-id}\par\medskip
+	Before: \texttt{Set-Cookie: dvwaSession=1}, \texttt{=2}, \texttt{=3}. After: three unrelated 64-hex-digit values with
+	\texttt{HttpOnly; SameSite=Strict}. \\
+\end{xltabular}
+
+% ================================================================================ %
+%                               7. Insecure CAPTCHA                               %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{7. Insecure CAPTCHA (client-controlled workflow)}{OWASP Top 10:2021 A04 Insecure Design \quad CWE-602}{2.25}
+	Endpoint & \pl{/vulnerabilities/captcha/} \\ \hline
+	Method   & \textbf{POST} \quad (fields \pl{step}, \pl{password\_new}, \pl{password\_conf}, \pl{Change}) \\ \hline
+	Description &
+	Changing the password takes two steps. The CAPTCHA is checked only in step 1, and step 2 trusts a hidden form value,
+	\pl{step=2}, sent \emph{by the client}. Sending \pl{step=2} directly skips the CAPTCHA, so bots can change passwords
+	automatically, and it combines with CSRF. \\ \hline
+	Attack used & Change the hidden field \pl{step} from 1 to 2 and submit a new password without solving the CAPTCHA. \\ \hline
+	OWASP factors & \factors{3}{2}{2}{2} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{edit one hidden field in the browser.}
+	\why{Prevalence 2}{multi-step flows that trust client-side state are a common logic flaw.}
+	\why{Detectability 2}{you must read and understand the flow first.}
+	\why{Impact 2}{the anti-bot control is defeated; the change still needs a logged-in session.} \\ \hline
+	Risk score & $(3+2+2+2)/4 = \mathbf{2.25}$ \\ \hline
+	Vulnerable code & \codefile{11-captcha-vuln.php} \\ \hline
+	Fixed code & \codefile{11-captcha-fixed.php} \\ \hline
+	Why the fix works &
+	\textbf{The server keeps the workflow state.} When the CAPTCHA passes in step 1, the \emph{session} records the time
+	and the hash of the new password. Step 2 proceeds only if this session passed within 5 minutes, takes the password
+	from the session (not from the POST), and clears the flag (one use only). The general rule: never trust the client for
+	security decisions, and re-validate every step on the server. Simpler still: verify the CAPTCHA and perform the action
+	in the same request, and also require a CSRF token and the current password. \\ \hline
+	Evidence & \evidence{11-captcha}\par\medskip
+	Before: \emph{Password Changed.} without any CAPTCHA answer. After: the same request is answered with \emph{Please
+	complete the CAPTCHA first.} \\
+\end{xltabular}
+
+% ================================================================================ %
+%                                 8. File Inclusion                                %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{8. File Inclusion (Local File Inclusion / Path Traversal)}{OWASP Top 10:2021 A01 Broken Access Control \quad CWE-22, CWE-98}{2.50}
+	Endpoint & \pl{/vulnerabilities/fi/?page=<file>} \\ \hline
+	Method   & \textbf{GET} \quad (parameter \pl{page}) \\ \hline
+	Description &
+	The \pl{page} value goes straight into PHP's \texttt{include()}. With \texttt{../} the attacker climbs out of the
+	web folder and reads any file the server can read, such as \texttt{/etc/passwd} or configuration files with
+	database passwords. Included PHP files are \emph{executed}, and if \texttt{allow\_url\_include} is on, this becomes
+	Remote File Inclusion and code execution. \\ \hline
+	Attack used & \pl{?page=../../../../../../etc/passwd} \\ \hline
+	OWASP factors & \factors{3}{2}{2}{3} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{edit one URL parameter.}
+	\why{Prevalence 2}{common in PHP sites that load pages or templates by name.}
+	\why{Detectability 2}{needs guessing paths and depths, though scanners test it.}
+	\why{Impact 3}{disclosure of secrets, and a route to code execution.} \\ \hline
+	Risk score & $(3+2+2+3)/4 = \mathbf{2.50}$ \\ \hline
+	Vulnerable code & \codefile{07-lfi-vuln.php} \\ \hline
+	Fixed code & \codefile{07-lfi-fixed.php} \\ \hline
+	Why the fix works &
+	\textbf{Never let input choose a path.} The request only \emph{selects} a key from a fixed map, and the file name
+	that reaches \texttt{include()} is one the developer wrote. Unknown values get a 404. Filtering out
+	\texttt{../} is a block-list and is bypassed (DVWA Medium shows this). Extra layers: \texttt{open\_basedir},
+	\texttt{allow\_url\_include=Off}, and a least-privilege server account. \\ \hline
+	Evidence & \evidence{07-lfi}\par\medskip
+	Before: the top of the response is the content of \texttt{/etc/passwd} (\texttt{root:x:0:0:\ldots}) followed by PHP
+	warnings. After: \emph{ERROR: File not found!}; \pl{?page=file1.php} still works. \\
+\end{xltabular}
+
+% ================================================================================ %
+%                              9. Command Injection                                %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{9. Command Injection}{OWASP Top 10:2021 A03 Injection \quad CWE-78}{2.75}
+	Endpoint & \pl{/vulnerabilities/exec/} \\ \hline
+	Method   & \textbf{POST} \quad (form field \pl{ip}, button \pl{Submit}) \\ \hline
+	Description &
+	The \pl{ip} value is appended to \texttt{ping -c 4} and run through \texttt{shell\_exec()}.
+	The shell treats \texttt{;}, \texttt{\&\&} and \texttt{|} as command separators, so the
+	attacker can add any command, which runs on the server as the web-server user (\texttt{www-data}). \\ \hline
+	Attack used & \pl{127.0.0.1; id} \quad$\Rightarrow$\quad the ping output is followed by
+	\texttt{uid=33(www-data)}, the output of a second command. \\ \hline
+	OWASP factors & \factors{3}{2}{3}{3} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{one form field, typed in a browser.}
+	\why{Prevalence 2}{common in admin and network-diagnostic pages that wrap OS tools.}
+	\why{Detectability 3}{adding \texttt{; id} shows the result immediately in the page.}
+	\why{Impact 3}{remote code execution: full control of the server process.} \\ \hline
+	Risk score & $(3+2+3+3)/4 = \mathbf{2.75}$ \\ \hline
+	Vulnerable code & \codefile{02-cmdi-vuln.php} \\ \hline
+	Fixed code & \codefile{02-cmdi-fixed.php} \\ \hline
+	Why the fix works &
+	\textbf{Allow-list, don't block-list.} \texttt{filter\_var(\ldots, FILTER\_VALIDATE\_IP)} accepts only a
+	real IP address, so no shell metacharacter can get through. DVWA's Medium/High levels show why removing
+	``bad'' characters fails: there is always another separator. \texttt{escapeshellarg} then passes the value as
+	\emph{one} quoted argument (defence in depth), and the output is HTML-encoded. Better still is to avoid
+	the shell completely (a native/library call) and to run the service with least privilege. \\ \hline
+	Evidence & \evidence{02-cmdi}\par\medskip
+	Before: \texttt{uid=33(www-data)} after the ping output. After: \emph{invalid IP address}; a plain
+	\pl{127.0.0.1} is still pinged normally. \\
+\end{xltabular}
+
+% ================================================================================ %
+%                                    10. SQLi                                       %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{10. SQL Injection}{OWASP Top 10:2021 A03 Injection \quad CWE-89}{2.75}
+	Endpoint & \pl{/vulnerabilities/sqli/?id=<value>\&Submit=Submit} \\ \hline
+	Method   & \textbf{GET} \quad (parameter \pl{id}) \\ \hline
+	Description &
+	The user ID is pasted straight into the SQL text, inside quotes. A quote in the input closes the
+	string, and everything after it is read by the database as SQL. The attacker therefore controls
+	the \texttt{WHERE} clause and, with \texttt{UNION SELECT}, can read any table, including the
+	password hashes in \texttt{users}. \\ \hline
+	Attack used & \pl{id=1\q{} OR \q1\q=\q1} \quad$\Rightarrow$\quad \texttt{WHERE user\_id = \q1\q{} OR \q1\q=\q1\q} is always true,
+	so all 5 users are returned. \\ \hline
+	OWASP factors & \factors{3}{2}{3}{3} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{one URL typed in a browser; no tools needed.}
+	\why{Prevalence 2}{string-built SQL is still common in legacy PHP code (OWASP rates injection as common).}
+	\why{Detectability 3}{a single quote changes the output or raises an SQL error; scanners find it automatically.}
+	\why{Impact 3}{read or change the whole database, including credentials.} \\ \hline
+	Risk score & $(3+2+3+3)/4 = \mathbf{2.75}$ \\ \hline
+	Vulnerable code & \codefile{01-sqli-vuln.php} \\ \hline
+	Fixed code & \codefile{01-sqli-fixed.php} \\ \hline
+	Why the fix works &
+	\textbf{Keep code and data separate.} With a prepared statement the SQL text is fixed and compiled
+	first, and the ID is sent separately and bound as an integer, so no input can ever become SQL syntax.
+	An allow-list check (digits only) rejects bad input early, and \texttt{htmlspecialchars} on the output
+	stops database content from injecting HTML. Escaping functions are \emph{not} the main fix: they depend
+	on the context and do nothing for unquoted numeric values. \\ \hline
+	Evidence & \evidence{01-sqli}\par\medskip
+	Before: the payload lists every user. After: the same request gives \emph{Invalid user ID.}, while
+	\pl{id=1} still returns \emph{admin} (checked by the script). \\
+\end{xltabular}
+
+% ================================================================================ %
+%                                 11. Stored XSS                                    %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{11. Stored Cross-Site Scripting (XSS)}{OWASP Top 10:2021 A03 Injection \quad CWE-79}{2.75}
+	Endpoint & \pl{/vulnerabilities/xss\_s/} \\ \hline
+	Method   & \textbf{POST} \quad (fields \pl{txtName}, \pl{mtxMessage}, button \pl{btnSign}) \\ \hline
+	Description &
+	The guestbook message is saved in the database (escaped for SQL only) and later printed raw, as HTML,
+	by \texttt{dvwaGuestbook()} to \emph{every} visitor. One malicious entry therefore attacks everyone who opens
+	the page, including administrators, without them clicking anything. \\ \hline
+	Attack used & Name \pl{test}, Message \pl{<script>alert(1)</script>}; any later visit runs it. \\ \hline
+	OWASP factors & \factors{3}{3}{2}{3} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{submit one normal form.}
+	\why{Prevalence 3}{any feature that stores and redisplays user text (comments, profiles) is a candidate.}
+	\why{Detectability 2}{the payload appears later, on another page view, so it is harder to spot than reflected XSS.}
+	\why{Impact 3}{persistent, and it hits every visitor, including admins.} \\ \hline
+	Risk score & $(3+3+2+3)/4 = \mathbf{2.75}$ \\ \hline
+	Vulnerable code & \codefile{04-xss-stored-vuln.php} \\ \hline
+	Fixed code & \codefile{04-xss-stored-fixed.php} \\ \hline
+	Why the fix works &
+	\textbf{Data must never become markup.} The text is HTML-encoded, so \texttt{<script>} is stored and shown as
+	harmless text. Because DVWA's shared renderer prints rows raw on this level and only \texttt{low.php} is ours,
+	the entry is stored already encoded. In a normal application the rule is: \emph{store the raw text, encode
+	when printing}, in the renderer. Server-side length checks replace the bypassable \texttt{maxlength}, and a
+	prepared \texttt{INSERT} replaces escape-and-concatenate. If rich text is needed, use an HTML sanitiser with
+	an allow-list, plus a CSP. \\ \hline
+	Evidence & \evidence{04-xss-stored}\par\medskip
+	Before: the new entry's message is empty because the browser ran it as a script (\texttt{alert(\q1\q)} fired
+	on the next visit). After: the message is shown as text and no alert fires. \\
+\end{xltabular}
+
+% ================================================================================ %
+%                                 12. Brute Force                                   %
+% ================================================================================ %
+\medskip
+\begin{xltabular}{\linewidth}{|L|R|}
+	\cardtitle{12. Brute Force on the Login (threat: mitigated)}{OWASP Top 10:2021 A07 Identification \& Authentication Failures \quad CWE-307}{2.75}
+	Endpoint & \pl{/vulnerabilities/brute/?username=<u>\&password=<p>\&Login=Login} \\ \hline
+	Method   & \textbf{GET} \quad (parameters \pl{username}, \pl{password}, \pl{Login}) \\ \hline
+	Description &
+	The login allows \emph{unlimited} attempts, with no delay, lock-out, CAPTCHA or MFA, so a script can try a
+	whole password list. Other weaknesses: the password travels in the URL (it ends up in logs and history), the hashes
+	are unsalted MD5, and \pl{username} is also SQL-injectable. \\ \hline
+	Attack used & A script tries 5 common passwords for \pl{admin}; the 5th, \pl{password}, logs in. \\ \hline
+	OWASP factors & \factors{3}{2}{3}{3} \\ \hline
+	Reasoning &
+	\why*{Exploitability 3}{free tools and wordlists automate it.}
+	\why{Prevalence 2}{many logins still have no rate limit or lock-out.}
+	\why{Detectability 3}{a few wrong logins show there is no limit.}
+	\why{Impact 3}{account takeover (here the admin account).} \\ \hline
+	Risk score & $(3+2+3+3)/4 = \mathbf{2.75}$ \\ \hline
+	Vulnerable code & \codefile{09-brute-vuln.php} \\ \hline
+	Mitigation code & \codefile{09-brute-fixed.php} \\ \hline
+	Why the mitigation works &
+	\textbf{Guessing can't be eliminated, only made impractical,} so this is a mitigation. After 3 failures the
+	account is locked for 15 minutes, using DVWA's \texttt{failed\_login} / \texttt{last\_login} columns. While it is
+	locked, the reply is the same whether the guess is right or wrong, so it leaks nothing. Every failure costs 2 s.
+	The lookup uses a prepared statement and \texttt{hash\_equals}. Next steps beyond this code: MFA, per-IP rate
+	limiting at a proxy or WAF, \texttt{password\_hash()} (bcrypt/Argon2) instead of MD5, POST instead of GET, and
+	blocking breached passwords. Note that a hard lock-out can be abused to lock real users out (DoS), so progressive
+	delays or a CAPTCHA after $N$ failures are good alternatives. \\ \hline
+	Evidence & \evidence{09-brute}\par\medskip
+	Before: the 5th guess logs in. After: 3 wrong guesses (2 s each), then \emph{locked}, even for the correct password;
+	when the account is not locked, the correct password still works. \\
+\end{xltabular}
+
+\end{document}

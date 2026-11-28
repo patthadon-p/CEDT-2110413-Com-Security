@@ -1,0 +1,27 @@
+# DVWA lab for Term Project Part A. Bound to localhost only.
+# Usage:  docker compose up -d   ->  http://127.0.0.1:4280  (admin / password)
+name: dvwa-part-a
+services:
+  dvwa:
+    image: ghcr.io/digininja/dvwa:latest
+    depends_on: [db]
+    environment:
+      DB_SERVER: db
+      DEFAULT_SECURITY_LEVEL: low
+      # Google's public reCAPTCHA *test* keys (always pass; documented for testing).
+      # Only needed so the Insecure CAPTCHA page renders its form.
+      RECAPTCHA_PUBLIC_KEY: 6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI
+      RECAPTCHA_PRIVATE_KEY: 6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe
+    volumes:
+      - ./php-lab.ini:/usr/local/etc/php/conf.d/zz-lab.ini:ro
+    ports:
+      - "127.0.0.1:4280:80"
+    restart: unless-stopped
+  db:
+    image: docker.io/library/mariadb:10
+    environment:
+      MYSQL_ROOT_PASSWORD: dvwa
+      MYSQL_DATABASE: dvwa
+      MYSQL_USER: dvwa
+      MYSQL_PASSWORD: p@ssw0rd
+    restart: unless-stopped
