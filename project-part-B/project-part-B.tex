@@ -1,0 +1,159 @@
+\documentclass[a4paper, 10pt]{article}
+\usepackage{scrextend}
+\changefontsizes{9pt}
+\input{../course-config}
+\usepackage{../vendor/template/CEDT-Assignment-style}
+
+\begin{document}
+\subject
+\asgntitle{}{Term Project}{Part B}{\StudentID\ \StudentName}{\DefaultCollaborators}
+
+% ================================================================================ %
+\section{\textbf{Capture the Flag:} Break the Application}
+% ================================================================================ %
+
+A deliberately-vulnerable web server is running for this project.
+Your job is to find and exploit its weaknesses and recover the flags — the offensive counterpart to Part A.
+
+\begin{enumerate}
+	\item \textbf{Target:} \url{http://mango.cp.eng.chula.ac.th/} (or \url{http://161.200.93.76/}).
+	\item \textbf{Access:} \underline{campus network only} (\texttt{161.200.0.0/16}, or the private \texttt{10.0.0.0/8}).
+				Off-campus requests are refused with \texttt{403}.
+	\item \textbf{Deadline:} November 28, 2026.
+\end{enumerate}
+
+\noindent Three challenges, each a different class of web vulnerability:
+
+\myspace
+
+\textbf{Flags are per-student} — C2 and C3a return a value unique to your student id, so a classmate's flag will not pass for you.
+The brief explains how to redeem (C2) and record (C3a) yours.
+
+\begin{center}
+	{\large \href{https://mango.cp.eng.chula.ac.th/part-b.html}{\textbf{Open the Part B challenge brief.}}}
+\end{center}
+
+\noindent \textbf{Deliverable.} Nothing to upload — there is \textbf{no report} for Part B.
+Your results are recorded by the CTF server itself when you complete each challenge (redeeming/recording your flag as the brief explains).
+Your Part B score is computed from those records and posted to classDeeDee, where it appears as a score-only item.
+
+% ================================================================================ %
+\section{Web Security CTF}
+% ================================================================================ %
+
+\par Here's the content in \href{https://mango.cp.eng.chula.ac.th/part-b.html}{\textbf{Part B challenge brief.}}:
+
+\myspace
+
+\noindent {\Large \textbf{The scenario}}
+\par This server hosts a small \textbf{student registration portal}.
+Besides the public page, the portal includes a few staff tools:
+a routine that records registrations to a log, a \textbf{lookup service} for checking a registration,
+and an internal \textbf{admin dashboard} that staff use to review submitted registrations from time to time.
+
+None of these were built with security in mind.
+Your job is to find them and break them.
+\textbf{Some are not linked anywhere} — part of the work is reconnaissance.
+
+\myspace
+
+\noindent {\Large \textbf{Your objectives — three independent challenges}}
+\par Each challenge is a different class of web vulnerability and can be solved on its own.
+The \textbf{targets are given below} — the challenge is the exploitation, not finding the URLs.
+Each yields a \textbf{flag} (or a verifiable result) that the server records for your student ID.
+
+\myspace
+
+\begin{flushright}
+	\textbf{\textit{The details of each task is listed in the next page\dots}}
+\end{flushright}
+
+\newpage
+
+% ================================================================================ %
+%                                   Challenge 01                                   %
+% ================================================================================ %
+\begin{tosubmit}[title={Challenge 1}]
+\textbf{Get on the list}
+\par The program that writes the registration log has \textbf{no address you can request directly}.
+Find a way to make the server run it anyway, and record an entry with \textbf{your own student ID}.
+
+\noindent \textbf{\textit{Result:}} your student ID visible in the log:
+\textbf{View \href{https://mango.cp.eng.chula.ac.th/register.txt}{\texttt{register.txt}}}
+
+\begin{solution}
+\fig*[\linewidth]{images/challenge-01-result.png}{}{}
+\end{solution}
+\end{tosubmit}
+% ================================================================================ %
+
+% ================================================================================ %
+%                                   Challenge 02                                   %
+% ================================================================================ %
+\begin{tosubmit}[title={Challenge 2}]
+\textbf{Make it talk}
+\par The lookup service answers questions about registrations by querying a database.
+Get it to return \textbf{data it was never meant to reveal}.
+There is a secret stored where it does not belong.
+
+\noindent \textbf{\textit{Target:}} \href{https://mango.cp.eng.chula.ac.th/cgi-bin/search.sh}{/cgi-bin/search.sh}
+(takes an \texttt{id} parameter).
+
+\noindent \textbf{\textit{Redeem your flag:}} what you extract is an \textbf{unlock token}.
+Exchange it for your \textbf{personal} flag at
+\texttt{/cgi-bin/search.sh?sid=<your student id>\&claim=<unlock token>}
+— this records your success for grading and returns your \texttt{SQLI\{\dots\}} (unique to you).
+
+\begin{solution}
+\begin{center}
+	\textbf{\texttt{SQLI\{67fae52c4804c7d1\}}}
+\end{center}
+\end{solution}
+\end{tosubmit}
+% ================================================================================ %
+
+% ================================================================================ %
+%                                   Challenge 03                                   %
+% ================================================================================ %
+\begin{tosubmit}[title={Challenge 3}]
+\textbf{Become staff, then reach them}
+\par\noindent \textbf{(a)}
+Get into the admin dashboard \textbf{without any credentials}.
+Once inside, append \texttt{?sid=<your student id>}
+to record your access and reveal your \textbf{personal} \texttt{BAC{\dots}}.
+
+\par\noindent \textbf{(b)}
+The administrator periodically reviews registrations in that dashboard;
+get \textbf{code of your choosing to run in the administrator's browser}
+and use it to steal what only the administrator can see.
+
+\noindent \textbf{\textit{Target:}} \href{https://mango.cp.eng.chula.ac.th/cgi-bin/admin.sh}{/cgi-bin/admin.sh}
+
+\noindent \textbf{\textit{Collector:}} send stolen data to \href{https://mango.cp.eng.chula.ac.th/cgi-bin/collect.sh}{/cgi-bin/collect.sh}
+— it logs whatever it receives; visit it with no parameters to read back what you captured.
+\textbf{Tag your beacon with} \texttt{who=<your student ID>} so your capture can be graded,
+e.g. \texttt{/cgi-bin/collect.sh?who=6400000000\&c=\dots}
+
+\noindent \textbf{\textit{Flags:}} \texttt{BAC\{\dots\}} (access) and \texttt{XSS\{\dots\}} (exfiltrated from the administrator).
+
+\begin{solution}
+\begin{center}
+	\textbf{\texttt{BAC\{38d3f95cbc878f16\}}}
+\end{center}
+\begin{center}
+	\textbf{\texttt{XSS\{st0red\_xss\_pwns\_the\_admin\_browser\}}}
+\end{center}
+\end{solution}
+\end{tosubmit}
+% ================================================================================ %
+
+\myspace
+
+\noindent {\Large \textbf{Deliverable}}
+\par \textbf{Nothing to upload — there is no report for Part B.}
+The CTF server records your progress when you complete each challenge
+(your entry in the registration log, your redeemed and recorded flags).
+Your score is computed from these server records and posted to classDeeDee as a score-only item.
+Make sure every action uses \textbf{your own student ID} — results recorded under any other ID cannot be credited to you.
+
+\end{document}
