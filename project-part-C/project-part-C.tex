@@ -1,0 +1,206 @@
+\documentclass[a4paper, 10pt]{article}
+\usepackage{scrextend}
+\changefontsizes{9pt}
+\input{../course-config}
+\usepackage{../vendor/template/CEDT-Assignment-style}
+
+% Same look as codingbox, but reads the listing from a file, so the write-up
+% shows the exact script and the real terminal output from code/logs/.
+\lstdefinelanguage{console}{}
+\newtcbinputlisting{\codingfile}[2][]{
+  enhanced, breakable,
+  colback=editorbg, colframe=outerborder, boxrule=0.75pt,
+  left=0pt, right=6pt, top=6pt, bottom=6pt,
+  underlay={\fill[gutterbg] (frame.north west) rectangle ([xshift=24pt]frame.south west);},
+  overlay={\draw[outerborder, line width=0.5pt] ([xshift=24pt]frame.north west) -- ([xshift=24pt]frame.south west);},
+  listing only, listing engine=listings,
+  listing file={#2},
+  listing options={style=notepadstyle, language=console, #1}
+}
+
+\begin{document}
+\subject
+\asgntitle{}{Term Project -- Part C}{Write-up Solution}{\StudentID\ \StudentName}{\DefaultCollaborators}
+
+% ================================================================================ %
+\section{Encrypt a File with GnuPG (20\%)}
+% ================================================================================ %
+
+\par Use \textbf{GnuPG} to encrypt a file with my public key, using exactly this template for the file contents:
+\begin{codingbox}[language=bash]
+COMPUTER SECURITY
+ID: 4123456789
+NAME: GOOD STUDENT
+\end{codingbox}
+
+\noindent \textit{(Replace the ID and NAME with your own. Do \textbf{not} include any separator lines.)}
+
+\noindent \textbf{Requirements:}
+\begin{itemize}
+	\item \textbf{Encrypt only. Do NOT sign} — I do not have your public key.
+	\item Use \textbf{ASCII-armored} output format only.
+	\item The result must be parseable by \textbf{GPG} and by a simple \textbf{*NIX \texttt{grep}} command.
+				Do not wrap it in a PDF or embed it in a Word document — submit the raw armored text.
+	\item Upload the encrypted file to the \textbf{classDeeDee} system.
+\end{itemize}
+
+\myspace[v][1][mm]
+
+\noindent {\Large \textbf{Steps}}
+\begin{enumerate}
+	\item Obtain my public key (below) and import it into your GnuPG keyring.
+	\item Create a plain-text file containing your details in the template format above.
+	\item Encrypt that file to me — \textbf{ASCII-armored}, and \textbf{encrypt only} (no signature).
+	\item Verify your result before submitting:
+				it should be ASCII-armored text that begins with the PGP message header and is readable by both GPG and a plain \texttt{grep}.
+				Then upload the encrypted file to classDeeDee.
+\end{enumerate}
+
+\noindent \textit{Working out the exact GnuPG commands is part of the exercise.}
+
+\myspace[v][1][mm]
+
+\noindent {\Large \textbf{My public key}}
+\begin{itemize}
+	\item \textbf{User ID:}
+				\texttt{Krerk Piromsopa (Security class) <krerk.p@chula.ac.th>}
+	\item \textbf{Fingerprint:}
+				\texttt{2EDC FD8C CAB4 C80C 7A6A  C933 5D79 9F73 4EFC 0488}
+\end{itemize}
+
+\begin{codingbox}[language=bash]
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mDMEaRLM7BYJKwYBBAHaRw8BAQdA2LoNsBzMecVOmu7tXed+TM3qzmlFrxzh+s1a
+K8UhdtG0NktyZXJrIFBpcm9tc29wYSAoU2VjdXJpdHkgY2xhc3MpIDxrcmVyay5w
+QGNodWxhLmFjLnRoPoiWBBMWCgA+AhsDBQsJCAcCBhUKCQgLAgQWAgMBAh4BAheA
+FiEELtz9jMq0yAx6askzXXmfc078BIgFAmrcPvYFCQOqpYoACgkQXXmfc078BIi9
+YQEAsQxo0CzzeAa94hOzIUpR7LwAI+9m8DVWSHpVQHHm3l8A/itsC0xsNVxhq3Zg
+0rQqfuQaHbE916niwPYeXtv/wdsDuDgEaRLM7BIKKwYBBAGXVQEFAQEHQI8gmkQi
+/stJ7VvSkQk/acMaQolkkanLkrQxHkWhui9CAwEIB4h+BBgWCgAmAhsMFiEELtz9
+jMq0yAx6askzXXmfc078BIgFAmrcPvYFCQOqpYoACgkQXXmfc078BIhSewEAg/DX
+PKEgZhU1LVAtUVZ9UThQEcDSryfWcq8GcjzB3cUA/3xgaUO4XPtjWxhKTj9ppgGT
+oEde6w7baJu5e9cfKOEP
+=qFWv
+-----END PGP PUBLIC KEY BLOCK-----
+\end{codingbox}
+
+\myspace[v][1][mm]
+
+\begin{flushright}
+	\textbf{\textit{The answers are provided in the next page\dots}}
+\end{flushright}
+
+\newpage
+
+% ================================================================================ %
+\section*{Solution}
+% ================================================================================ %
+
+\par The whole task is done by one shell script, \texttt{code/encrypt.sh} (full listing in the Appendix).
+Every step below shows the command that was run and its \textbf{real output}, taken from \texttt{code/logs/}.
+The script uses a \textbf{throwaway GnuPG home} (\texttt{GNUPGHOME=\$(mktemp -d)}), deleted at the end, so:
+\begin{itemize}
+	\item my real keyring (\texttt{\textasciitilde/.gnupg}) is never touched, and
+	\item that keyring holds \textbf{no secret key} and no \texttt{gpg.conf}, so GnuPG \emph{cannot} sign the message, even by accident.
+\end{itemize}
+The random temporary path is printed as \texttt{\$GNUPGHOME} in the logs.
+
+\myspace[v][1][mm]
+
+% -------------------------------------------------------------------------------- %
+\subsection*{Step 1 -- Import the public key and check its fingerprint}
+% -------------------------------------------------------------------------------- %
+
+\par The key block from the assignment is saved as \texttt{code/instructor-pubkey.asc} and imported.
+Then the fingerprint is printed and compared with the one published in the assignment:
+
+\codingfile{code/logs/01-import.txt}
+
+\begin{itemize}
+	\item The primary-key fingerprint \texttt{2EDC FD8C CAB4 C80C 7A6A C933 5D79 9F73 4EFC 0488} \textbf{matches} the published one.
+				The script also checks this automatically (\texttt{gpg --with-colons}) and stops if it differs.
+	\item \textbf{Why this matters:} anyone can make a key with the User ID ``Krerk Piromsopa''.
+				Only the fingerprint (a hash of the key itself) proves this is the instructor's real key and not one swapped in by an attacker (man-in-the-middle).
+	\item The key has an \texttt{ed25519} primary key \texttt{[SC]} (sign/certify) and a \texttt{cv25519} subkey \texttt{[E]} (encrypt).
+				GnuPG will encrypt to the \texttt{[E]} subkey, ID \texttt{6BF63DD3BF33B1F3}.
+				Both are valid until 2027-10-24.
+	\item The trust is \texttt{[ unknown]} because I have no key of my own to certify (sign) it.
+				This is handled in Step 3.
+\end{itemize}
+
+% -------------------------------------------------------------------------------- %
+\subsection*{Step 2 -- Create the plain-text file}
+% -------------------------------------------------------------------------------- %
+
+\par The file is written with \texttt{printf}, so its bytes are exact: three lines, each ending in \texttt{\textbackslash n}, with no separator lines:
+\begin{codingbox}[language=bash]
+printf 'COMPUTER SECURITY\nID: 6733172621\nNAME: PATTHADON PHENGPINIJ\n' > plaintext.txt
+\end{codingbox}
+
+\par \texttt{cat -A} marks each line end with \texttt{\$}.
+It shows no extra blank lines and no Windows \texttt{\^{}M} (\texttt{\textbackslash r}):
+
+\codingfile{code/logs/02-plaintext.txt}
+
+% -------------------------------------------------------------------------------- %
+\subsection*{Step 3 -- Encrypt: ASCII-armored, encrypt only}
+% -------------------------------------------------------------------------------- %
+
+\codingfile{code/logs/03-encrypt.txt}
+
+\par GnuPG prints nothing when it succeeds. What each option does:
+\begin{itemize}
+	\item \texttt{--encrypt}: public-key encryption. GnuPG makes a random session key, encrypts the file with it (AES), and encrypts the session key to the recipient's \texttt{cv25519} subkey (ECDH).
+	\item \textbf{No} \texttt{--sign} / \texttt{-s}: the message is \textbf{not signed}. The instructor does not have my public key, so a signature could not be checked anyway.
+	\item \texttt{--armor}: write \textbf{ASCII-armored} (Base64) text instead of binary, so it can be read as plain text and searched with \texttt{grep}.
+	\item \texttt{--recipient 2EDC\ldots0488}: choose the recipient by \textbf{full fingerprint}, not by name or email, so the wrong key can never be picked.
+	\item \texttt{--trust-model always}: the key is not certified (Step 1), so GnuPG would otherwise refuse in \texttt{--batch} mode (``There is no assurance this key belongs to the named user'').
+				This is safe here only because the fingerprint was checked by hand \emph{and} by the script first.
+	\item \texttt{--batch}: never ask questions, so the script runs without user input.
+	\item \texttt{--output submission.asc}: the armored result.
+\end{itemize}
+
+\noindent \textit{Note:} each run gives a different ciphertext (a new random session key every time).
+The script therefore refuses to overwrite an existing \texttt{submission.asc} unless \texttt{-f} is given, so the file shown below is the one that is uploaded.
+
+% -------------------------------------------------------------------------------- %
+\subsection*{Step 4 -- Verify the result}
+% -------------------------------------------------------------------------------- %
+
+\codingfile{code/logs/04-verify.txt}
+
+\begin{itemize}
+	\item \textbf{ASCII-armored, readable by \texttt{grep}:} the file starts with \texttt{-----BEGIN PGP MESSAGE-----}, ends with \texttt{-----END PGP MESSAGE-----}, and a plain \texttt{grep} finds the header.
+				\texttt{file} also recognises it as a PGP message.
+	\item \textbf{Readable by GPG:} \texttt{gpg --list-packets} parses it into exactly two packets:
+				\begin{itemize}
+					\item \texttt{:pubkey enc packet:} (tag 1), the session key encrypted to \texttt{keyid 6BF63DD3BF33B1F3} (\texttt{algo 18} = ECDH), which is the instructor's encryption subkey.
+					\item \texttt{:encrypted data packet:} (tag 18, \texttt{mdc\_method: 2}), the file contents encrypted with integrity protection (MDC).
+				\end{itemize}
+	\item \textbf{Encrypt only:} there is \textbf{no} \texttt{:signature packet:} or \texttt{:onepass\_sig packet:}. The script checks this too.
+	\item \texttt{decryption failed: No secret key} is \textbf{expected}.
+				Only the instructor's secret subkey can decrypt the message, so not even I (the sender) can read it back.
+				This is the point of public-key encryption.
+\end{itemize}
+
+% -------------------------------------------------------------------------------- %
+\subsection*{Step 5 -- Submit}
+% -------------------------------------------------------------------------------- %
+
+\par The raw armored file \texttt{code/submission.asc} (not a PDF or Word file) is uploaded to \textbf{classDeeDee}.
+Its full contents:
+
+\codingfile{code/submission.asc}
+
+\par To repeat the whole process: \texttt{cd code \&\& ./encrypt.sh} (add \texttt{-f} to replace an existing \texttt{submission.asc}).
+
+\newpage
+
+% -------------------------------------------------------------------------------- %
+\subsection*{Appendix -- \texttt{code/encrypt.sh}}
+% -------------------------------------------------------------------------------- %
+
+\codingfile[language=bash]{code/encrypt.sh}
+
+\end{document}

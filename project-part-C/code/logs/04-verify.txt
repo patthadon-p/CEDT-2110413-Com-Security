@@ -1,0 +1,26 @@
+$ head -n 1 submission.asc
+-----BEGIN PGP MESSAGE-----
+
+$ tail -n 1 submission.asc
+-----END PGP MESSAGE-----
+
+$ grep -c 'BEGIN PGP MESSAGE' submission.asc
+1
+
+$ file submission.asc
+submission.asc: PGP message Public-Key Encrypted Session Key (old)
+
+$ gpg --list-packets submission.asc
+gpg: encrypted with 255-bit ECDH key, ID 6BF63DD3BF33B1F3, created 2025-11-11
+      "Krerk Piromsopa (Security class) <krerk.p@chula.ac.th>"
+gpg: decryption failed: No secret key
+# off=0 ctb=84 tag=1 hlen=2 plen=94
+:pubkey enc packet: version 3, algo 18, keyid 6BF63DD3BF33B1F3
+	data: [263 bits]
+	data: [392 bits]
+# off=96 ctb=d2 tag=18 hlen=2 plen=132 new-ctb
+:encrypted data packet:
+	length: 132
+	mdc_method: 2
+
+Checks OK: armored, encrypted to 6BF63DD3BF33B1F3, no signature packet.

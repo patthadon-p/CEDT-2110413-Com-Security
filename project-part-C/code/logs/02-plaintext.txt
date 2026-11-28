@@ -1,0 +1,8 @@
+$ cat -A plaintext.txt
+COMPUTER SECURITY$
+ID: 6733172621$
+NAME: PATTHADON PHENGPINIJ$
+
+$ wc -l plaintext.txt
+3 plaintext.txt
+

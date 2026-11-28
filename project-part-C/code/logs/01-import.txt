@@ -1,0 +1,15 @@
+$ gpg --import instructor-pubkey.asc
+gpg: keybox '$GNUPGHOME/pubring.kbx' created
+gpg: $GNUPGHOME/trustdb.gpg: trustdb created
+gpg: key 5D799F734EFC0488: public key "Krerk Piromsopa (Security class) <krerk.p@chula.ac.th>" imported
+gpg: Total number processed: 1
+gpg:               imported: 1
+
+$ gpg --fingerprint --with-subkey-fingerprints krerk.p@chula.ac.th
+pub   ed25519 2025-11-11 [SC] [expires: 2027-10-24]
+      2EDC FD8C CAB4 C80C 7A6A  C933 5D79 9F73 4EFC 0488
+uid           [ unknown] Krerk Piromsopa (Security class) <krerk.p@chula.ac.th>
+sub   cv25519 2025-11-11 [E] [expires: 2027-10-24]
+      9A6B 2231 66A9 EF8E DD41  46DC 6BF6 3DD3 BF33 B1F3
+
+Fingerprint OK: 2EDCFD8CCAB4C80C7A6AC9335D799F734EFC0488

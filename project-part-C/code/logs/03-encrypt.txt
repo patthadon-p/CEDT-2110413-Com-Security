@@ -1,0 +1,2 @@
+$ gpg --batch --armor --encrypt --trust-model always --recipient 2EDCFD8CCAB4C80C7A6AC9335D799F734EFC0488 --output submission.asc plaintext.txt
+
